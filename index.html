@@ -1,1 +1,86 @@
-
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>JARVIS — Android Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10243b;--cyan:#63e6ff;--muted:#a9c2d6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 15%,#173d5b,var(--bg) 58%);color:#eefaff;font:16px system-ui, sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:24px 18px 40px;text-align:center}
+h1{letter-spacing:.22em;color:var(--cyan);font-size:28px;margin:8px 0 4px}
+.sub{color:var(--muted);font-size:13px}
+.core{width:170px;height:170px;border:2px solid var(--cyan);border-radius:50%;margin:30px auto 20px;display:grid;place-items:center;box-shadow:0 0 24px #36cfff66,inset 0 0 25px #36cfff33}
+.core span{font-size:48px;color:var(--cyan);text-shadow:0 0 18px #63e6ff}
+button{border:1px solid #5ddfff;background:#123451;color:#f4fcff;border-radius:14px;padding:14px 18px;font-size:16px;font-weight:650}
+button:active{transform:scale(.98)}.primary{background:#087da0;min-width:170px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.panel{background:#10243bdd;border:1px solid #28516d;border-radius:16px;padding:16px;text-align:left;margin-top:16px}
+#status{color:var(--cyan);min-height:24px;text-align:center}
+#log{min-height:90px;max-height:230px;overflow:auto;white-space:pre-wrap;line-height:1.5}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #47708a;background:#08192b;color:white;font-size:16px}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="sub">PERSONAL ANDROID ASSISTANT · VERSION 0.1</div>
+  <div class="core"><span>◈</span></div>
+  <div id="status">JARVIS तैयार है।</div>
+  <div class="row">
+    <button class="primary" id="listen">🎙️ बोलने के लिए दबाएँ</button>
+    <button id="stop">आवाज़ बंद</button>
+  </div>
+  <section class="panel">
+    <strong>JARVIS से बात करें</strong>
+    <div id="log" aria-live="polite">JARVIS: नमस्ते! मैं आपका शुरुआती असिस्टेंट हूँ। माइक दबाकर बोलें या नीचे लिखें।</div>
+    <form id="form">
+      <input id="message" placeholder="यहाँ अपना संदेश लिखें…" autocomplete="off">
+      <div class="row"><button type="submit">भेजें</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <strong>अभी उपलब्ध कमांड</strong>
+    <p class="small">“समय बताओ”, “नमस्ते”, “तुम्हारा नाम क्या है”, “मदद” बोलकर देखें।</p>
+  </section>
+  <p class="small">यह शुरुआती डेमो है। अभी इसमें ऑनलाइन AI या फोन के निजी डेटा का एक्सेस नहीं है। माइक की अनुमति केवल आवाज़ पहचानने के लिए माँगी जाएगी।</p>
+</main>
+<script>
+const statusEl=document.getElementById('status'),log=document.getElementById('log');
+const input=document.getElementById('message');
+function addLine(who,msg){log.textContent += `\n${who}: ${msg}`;log.scrollTop=log.scrollHeight;}
+function speak(text){
+  if(!('speechSynthesis' in window)){statusEl.textContent='इस ब्राउज़र में बोलकर जवाब उपलब्ध नहीं है।';return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=1;
+  speechSynthesis.speak(u);
+}
+function reply(raw){
+ const q=raw.trim().toLowerCase(); let a;
+ if(!q)return;
+ if(q.includes('समय')||q.includes('time')) a='अभी समय है '+new Intl.DateTimeFormat('hi-IN',{hour:'numeric',minute:'2-digit'}).format(new Date());
+ else if(q.includes('नाम')) a='मेरा नाम JARVIS है।';
+ else if(q.includes('नमस्ते')||q.includes('hello')||q.includes('हेलो')) a='नमस्ते! बताइए, मैं आपकी क्या मदद करूँ?';
+ else if(q.includes('मदद')||q.includes('help')) a='आप मुझसे समय पूछ सकते हैं, नमस्ते कह सकते हैं या मेरा नाम पूछ सकते हैं।';
+ else a='मैंने आपकी बात सुनी। इस शुरुआती संस्करण में अभी सीमित कमांड हैं। अगले चरण में AI जवाब जोड़ेंगे।';
+ addLine('आप',raw);addLine('JARVIS',a);speak(a);
+}
+document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();reply(input.value);input.value='';});
+let recognition=null;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+document.getElementById('listen').addEventListener('click',()=>{
+ if(!SpeechRecognition){statusEl.textContent='इस ब्राउज़र में speech recognition उपलब्ध नहीं है। Chrome में खोलकर देखें या टाइप करें।';return;}
+ if(recognition){recognition.stop();}
+ recognition=new SpeechRecognition();recognition.lang='hi-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
+ recognition.onstart=()=>statusEl.textContent='सुन रहा हूँ…';
+ recognition.onerror=e=>statusEl.textContent='माइक समस्या: '+e.error+'. अनुमति जाँचें।';
+ recognition.onend=()=>{if(statusEl.textContent==='सुन रहा हूँ…')statusEl.textContent='JARVIS तैयार है।';};
+ recognition.onresult=e=>{const heard=e.results[0][0].transcript;statusEl.textContent='सुना: '+heard;reply(heard);};
+ try{recognition.start();}catch(err){statusEl.textContent='माइक शुरू नहीं हो पाया। दोबारा कोशिश करें।';}
+});
+document.getElementById('stop').addEventListener('click',()=>{if(recognition)recognition.stop();if('speechSynthesis'in window)speechSynthesis.cancel();statusEl.textContent='आवाज़ बंद है।';});
+</script>
+</body>
+</html>
